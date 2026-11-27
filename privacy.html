@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy — ShelfCast never receives your photos</title>
+<meta name="description" content="ShelfCast processes every image on your own device. No uploads, no accounts, no cookies, no analytics and no third-party requests.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://lkj-droid.github.io/shelfcast/privacy.html">
+<meta name="theme-color" content="#0d1117">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script>
+  (function () {
+    try {
+      var saved = localStorage.getItem('shelfcast-theme');
+      if (saved === 'light' || saved === 'dark') {
+        document.documentElement.setAttribute('data-theme', saved);
+      } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    } catch (e) { /* default theme */ }
+  })();
+</script>
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap head-inner">
+    <a class="brand" href="./">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <rect x="3" y="3" width="26" height="26" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <rect x="7" y="9" width="18" height="4" rx="1.4" fill="currentColor"/>
+        <rect x="7" y="15" width="8" height="4" rx="1.4" fill="currentColor" opacity=".55"/>
+        <rect x="17" y="15" width="8" height="4" rx="1.4" fill="currentColor" opacity=".55"/>
+        <rect x="7" y="21" width="18" height="2.4" rx="1.2" fill="currentColor" opacity=".3"/>
+      </svg>
+      <span class="brand-name">ShelfCast</span>
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="index.html#tool">Tool</a>
+      <a href="index.html#rules">Sizes</a>
+      <a href="index.html#faq">FAQ</a>
+    </nav>
+    <button type="button" class="theme-btn" id="themeBtn" aria-pressed="true" aria-label="Switch to light theme">
+      <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.9 1.9M16.7 16.7l1.9 1.9M18.6 5.4l-1.9 1.9M7.3 16.7l-1.9 1.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 14.4A8.4 8.4 0 0 1 9.6 4 8.6 8.6 0 1 0 20 14.4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="wrap" style="padding:48px 0 20px;">
+  <article style="max-width:72ch;">
+    <h1 style="font-size:clamp(1.8rem,4vw,2.6rem);">Privacy</h1>
+    <p class="lede">Your photos are never sent to us, because there is nothing here to send them to. ShelfCast is a static page: it has no server-side code and no database.</p>
+
+    <h2>What happens to your images</h2>
+    <p>When you add a photo, your browser reads the file from your disk and decodes it in memory. Measuring, padding, resizing, JPEG encoding and the ZIP are all done by JavaScript running in the tab. The file is never transmitted; you can confirm it by opening your browser's developer tools, switching to the Network panel and watching that no request carries an image while you work.</p>
+    <p>Generated files remain in memory as blob URLs until you remove the photo, press Clear, or close the tab. Nothing is written to a server, and nothing is written to your device's storage except the light/dark theme choice.</p>
+
+    <h2>What is stored on your device</h2>
+    <ul>
+      <li><strong>Theme choice</strong> — one entry in <code>localStorage</code> (<code>shelfcast-theme</code>). Nothing else.</li>
+      <li><strong>No cookies</strong> are set by the page.</li>
+      <li><strong>No analytics, no fonts, no CDN, no advertising script.</strong> Every file the page loads comes from the same address as the page itself.</li>
+    </ul>
+
+    <h2>Metadata</h2>
+    <p>Exports are drawn onto a new canvas and encoded from those pixels, so the original file's EXIF, GPS position, camera details and file name do not travel with the result. The tool does not read your location and does not ask for it.</p>
+
+    <h2>Hosting</h2>
+    <p>The site is served as static files by a hosting provider. Like any web host, that provider may keep ordinary access logs (IP address, time, requested file) for its own operation. That happens before any page code runs, involves no image data, and is outside what this page controls. If you self-host or open the files locally, no third party is involved at all.</p>
+
+    <h2>Children and sensitive images</h2>
+    <p>The tool is intended for product photographs. Do not use it for images you are not allowed to process.</p>
+
+    <h2>Changes</h2>
+    <p>If this page ever describes something different from what the code does, the code is wrong and will be fixed. Last updated: 27 November 2026.</p>
+
+    <p style="margin-top:32px;"><a class="btn btn-ghost" href="index.html">Back to the tool</a></p>
+  </article>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap foot-legal" style="border-top:0; padding-top:0;">
+    <p>© <span id="year">2026</span> ShelfCast</p>
+  </div>
+</footer>
+
+<script>
+  document.getElementById('year').textContent = String(new Date().getFullYear());
+  document.getElementById('themeBtn').addEventListener('click', function () {
+    var next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('shelfcast-theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>

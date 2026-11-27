@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About ShelfCast — who it is for and what it refuses to do</title>
+<meta name="description" content="ShelfCast turns one product photo into every marketplace's main-image size in one ZIP, entirely in the browser. What it measures, what it cannot see, and the rules it follows.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://lkj-droid.github.io/shelfcast/about.html">
+<meta name="theme-color" content="#0d1117">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script>
+  (function () {
+    try {
+      var saved = localStorage.getItem('shelfcast-theme');
+      if (saved === 'light' || saved === 'dark') {
+        document.documentElement.setAttribute('data-theme', saved);
+      } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    } catch (e) { /* default theme */ }
+  })();
+</script>
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap head-inner">
+    <a class="brand" href="./">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <rect x="3" y="3" width="26" height="26" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <rect x="7" y="9" width="18" height="4" rx="1.4" fill="currentColor"/>
+        <rect x="7" y="15" width="8" height="4" rx="1.4" fill="currentColor" opacity=".55"/>
+        <rect x="17" y="15" width="8" height="4" rx="1.4" fill="currentColor" opacity=".55"/>
+        <rect x="7" y="21" width="18" height="2.4" rx="1.2" fill="currentColor" opacity=".3"/>
+      </svg>
+      <span class="brand-name">ShelfCast</span>
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="index.html#tool">Tool</a>
+      <a href="index.html#rules">Sizes</a>
+      <a href="index.html#faq">FAQ</a>
+    </nav>
+    <button type="button" class="theme-btn" id="themeBtn" aria-pressed="true" aria-label="Switch to light theme">
+      <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.9 1.9M16.7 16.7l1.9 1.9M18.6 5.4l-1.9 1.9M7.3 16.7l-1.9 1.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 14.4A8.4 8.4 0 0 1 9.6 4 8.6 8.6 0 1 0 20 14.4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="wrap" style="padding:48px 0 20px;">
+  <article style="max-width:72ch;">
+    <h1 style="font-size:clamp(1.8rem,4vw,2.6rem);">About ShelfCast</h1>
+    <p class="lede">One product photo, several marketplaces, one ZIP. Built for the seller who lists the same item on Amazon, Walmart, Etsy and their own Shopify store — and keeps re-exporting the same picture at four different sizes.</p>
+
+    <h2>What it does well</h2>
+    <p>ShelfCast reads the real pixel size, aspect ratio and border colour of each photo, estimates how much of the frame the product fills, and then writes one file per marketplace at that marketplace's main-image size, padding colour and file-size cap. In the default mode it also trims an empty border first, so a product photographed small in the corner ends up centred and filling the frame instead of floating in white space.</p>
+    <p>Everything happens inside the page. The photos are decoded with the browser's own image decoder, drawn onto a canvas and re-encoded there. No file is uploaded, no account exists, and the page does not load fonts, scripts, pixels or analytics from anywhere else.</p>
+
+    <h2>What it does not do</h2>
+    <ul>
+      <li>It does not cut your product out of its background. Padding can add a white border; it cannot replace a cluttered backdrop.</li>
+      <li>It does not read text, logos or watermarks in an image. Marketplaces reject main images for those reasons, and only your eyes can check them.</li>
+      <li>It cannot promise that a listing will be accepted. Every rule in the size table links to the marketplace's own help page with the date it was checked; category exceptions, content policies and human review sit outside any tool.</li>
+      <li>The fill percentage is an estimate. It comes from the bounding box of everything that differs from the border colour, so soft shadows and very pale products move the number by a few percent.</li>
+      <li>It does not keep a copy of anything. Close the tab and the work is gone.</li>
+    </ul>
+
+    <h2>Rules it follows</h2>
+    <ul>
+      <li>No uploads, no tracking requests, no third-party scripts or fonts.</li>
+      <li>No claims of approval, ranking or "guaranteed" compliance.</li>
+      <li>No marketplace logos or artwork; names are used only to describe published requirements, and the footer says plainly that there is no affiliation.</li>
+      <li>No account, no payment, no watermark, no daily limit. Up to 24 photos per pass, because that is what a browser can hold comfortably.</li>
+    </ul>
+
+    <h2>Who makes it</h2>
+    <p>ShelfCast is an independent, free tool. It is not affiliated with, endorsed by or sponsored by Amazon, Etsy, eBay, Walmart, Shopify, TikTok or Google.</p>
+
+    <p style="margin-top:32px;"><a class="btn btn-ghost" href="index.html">Back to the tool</a></p>
+  </article>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap foot-legal" style="border-top:0; padding-top:0;">
+    <p>Requirements are quoted from each marketplace's published guidance and can change without notice. Confirm them in the seller dashboard before a bulk upload.</p>
+    <p>© <span id="year">2026</span> ShelfCast</p>
+  </div>
+</footer>
+
+<script>
+  document.getElementById('year').textContent = String(new Date().getFullYear());
+  document.getElementById('themeBtn').addEventListener('click', function () {
+    var next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('shelfcast-theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>
