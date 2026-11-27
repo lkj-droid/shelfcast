@@ -535,16 +535,31 @@
     return null;
   }
 
-  function checksFor(ch, out, measured) {
+  function nearColour(a, b, tol) {
+    if (!a || !b) return false;
+    return Math.abs(a[0] - b[0]) <= tol && Math.abs(a[1] - b[1]) <= tol && Math.abs(a[2] - b[2]) <= tol;
+  }
+
+  function checksFor(item, ch, out, measured) {
     var list = [];
 
     if (ch.white) {
       var ok = measured && measured.white;
+      var audit = (item && item.audit) || {};
+      var ownBackdrop = !ok && nearColour(measured && measured.corners && measured.corners[0], audit.edge, 14);
       list.push({
         key: 'background',
         state: ok ? 'ok' : 'bad',
-        text: ok ? 'pure white 255,255,255' : 'background ' + ((measured && measured.cornerHex) || '?') + ', not 255,255,255',
-        note: ch.src
+        text: ok
+          ? 'pure white 255,255,255'
+          : (ownBackdrop
+              ? 'corners ' + measured.cornerHex + ' \u00B7 the photo\u2019s own backdrop'
+              : 'background ' + ((measured && measured.cornerHex) || '?') + ', not 255,255,255'),
+        note: ok
+          ? ch.src
+          : (ownBackdrop
+              ? 'The pad ShelfCast adds is pure white, but this photo was shot on a backdrop that is not pure white, and that backdrop is what reaches the frame edge. ' + ch.name + '\u2019s automated check reads it as off-white. Padding cannot replace a backdrop: reshoot on a pure-white sweep, or remove the background before uploading.'
+              : ch.src)
       });
     } else {
       list.push({
@@ -692,7 +707,7 @@
             underSoft: out.underSoft,
             measured: measured
           };
-          record.checks = checksFor(job.ch, record, measured);
+          record.checks = checksFor(job.item, job.ch, record, measured);
           job.item.results[job.ch.id] = record;
           done++;
           return nextFrame().then(step);
