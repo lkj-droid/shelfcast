@@ -253,6 +253,7 @@ section { padding: 34px 0; }
 }
 .chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .chip:hover { border-color: color-mix(in srgb, var(--brand) 60%, var(--line)); }
+.chip:focus-within { outline: 2px solid var(--brand-2); outline-offset: 2px; }
 .chip.is-on {
   border-color: color-mix(in srgb, var(--brand) 75%, var(--line));
   background: color-mix(in srgb, var(--brand) 14%, var(--panel-2));
