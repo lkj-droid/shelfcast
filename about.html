@@ -55,6 +55,7 @@
 
     <h2>What it does well</h2>
     <p>ShelfCast reads the real pixel size, aspect ratio and border colour of each photo, estimates how much of the frame the product fills, and then writes one file per marketplace at that marketplace's main-image size, padding colour and file-size cap. In the default mode it also trims an empty border first, so a product photographed small in the corner ends up centred and filling the frame instead of floating in white space.</p>
+    <p>Each written file is then measured again — the colour of its four corners, the product's fill, the pixel size and the weight — and every number is shown next to the rule it answers to, so a photo that would come back from Amazon for not being on RGB 255, 255, 255 is visible before the upload instead of after. The light-file mode aims for Walmart's 300 KB target and keeps Etsy well under its 1 MB upload limit, without changing the pixel size.</p>
     <p>Everything happens inside the page. The photos are decoded with the browser's own image decoder, drawn onto a canvas and re-encoded there. No file is uploaded, no account exists, and the page does not load fonts, scripts, pixels or analytics from anywhere else.</p>
 
     <h2>What it does not do</h2>

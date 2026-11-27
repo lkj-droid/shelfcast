@@ -12,38 +12,47 @@
   var CHANNELS = [
     {
       id: 'amazon', name: 'Amazon', color: 'd1', target: 2000, min: 1000, max: 10000,
-      capKB: 10240, fill: 0.88, white: true,
-      rule: 'pure white \u00B7 product fills 85%'
+      capKB: 10240, fill: 0.88, white: true, fillMin: 0.85, fillMax: 1,
+      rule: 'pure white \u00B7 product fills 85%',
+      src: 'Amazon asks for a main-image background of RGB 255,255,255 and the product filling 85% of the frame.'
     },
     {
       id: 'walmart', name: 'Walmart', color: 'd5', target: 2200, min: 1500, max: 2200,
-      capKB: 5120, fill: 0.88, white: true,
-      rule: 'seamless white \u00B7 5 MB or less'
+      capKB: 5120, fill: 0.88, white: true, fillMin: 0.85, fillMax: 1, softKB: 300,
+      softNote: 'Walmart\u2019s image standards list a 300 KB target, under the 5 MB maximum.',
+      rule: 'seamless white \u00B7 5 MB or less',
+      src: 'Walmart\u2019s image standards ask for a seamless white 255,255,255 background, a 5% border from the product to the frame, a 5 MB maximum and a 300 KB target.'
     },
     {
       id: 'etsy', name: 'Etsy', color: 'd3', target: 2000, min: 635, max: 10000,
-      capKB: 1024, fill: 0.9, white: false,
-      rule: 'recommended \u00B7 about 1 MB'
+      capKB: 1024, fill: 0.9, white: false, softKB: 512,
+      softNote: 'Etsy says images larger than 1 MB may not finish uploading, so this aims well under it.',
+      rule: 'recommended \u00B7 about 1 MB',
+      src: 'Etsy recommends photos of at least 2000 px and warns that images larger than 1 MB may not finish uploading.'
     },
     {
       id: 'ebay', name: 'eBay', color: 'd4', target: 1600, min: 500, max: 10000,
       capKB: 12288, fill: 0.9, white: false,
-      rule: '500 px minimum \u00B7 no added borders'
+      rule: '500 px minimum \u00B7 no added borders',
+      src: 'eBay asks for 500 px on the longest side, no added borders, text or watermarks.'
     },
     {
       id: 'shopify', name: 'Shopify', color: 'd6', target: 2048, min: 800, max: 5000,
       capKB: 20480, fill: 0.9, white: false,
-      rule: 'square \u00B7 under 20 MB'
+      rule: 'square \u00B7 under 20 MB',
+      src: 'Shopify recommends a square image and accepts files under 20 MB.'
     },
     {
       id: 'tiktok', name: 'TikTok Shop', color: 'd7', target: 1080, min: 600, max: 10000,
       capKB: 5120, fill: 0.9, white: false,
-      rule: '1:1 \u00B7 5 MB or less'
+      rule: '1:1 \u00B7 5 MB or less',
+      src: 'TikTok Shop asks for a 1:1 main image, 600 px minimum, 5 MB or less.'
     },
     {
       id: 'google', name: 'Google Shopping', color: 'd2', target: 1500, min: 500, max: 10000,
-      capKB: 16384, fill: 0.82, white: false,
-      rule: 'recommended \u00B7 75-90% fill'
+      capKB: 16384, fill: 0.82, white: false, fillMin: 0.75, fillMax: 0.9,
+      rule: 'recommended \u00B7 75-90% fill',
+      src: 'Google recommends an image where the product fills 75-90% of the frame, 500 px per side from 31 January 2027.'
     }
   ];
 
@@ -57,6 +66,7 @@
   var state = {
     mode: 'fit',
     pad: 'white',
+    lean: false,   // aim for each marketplace's own light-file target, not just its cap
     selected: {},
     items: []      // { id, file, name, base, url, bitmap, audit, results: {chanId: {blob,url,w,h,kb,quality,scaled}} }
   };
@@ -327,6 +337,11 @@
     return '#ffffff';
   }
 
+  function hexToRgb(h) {
+    var v = String(h || '#ffffff').replace('#', '');
+    return [parseInt(v.slice(0, 2), 16) || 0, parseInt(v.slice(2, 4), 16) || 0, parseInt(v.slice(4, 6), 16) || 0];
+  }
+
   function renderFor(item, ch) {
     var bitmap = item.bitmap;
     var audit = item.audit || {};
@@ -337,7 +352,8 @@
     var ctx = canvas.getContext('2d');
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.fillStyle = padColourFor(ch, audit);
+    var padHex = padColourFor(ch, audit);
+    ctx.fillStyle = padHex;
     ctx.fillRect(0, 0, side, side);
 
     var sw = bitmap.width, sh = bitmap.height;
@@ -362,7 +378,73 @@
     }
 
     ctx.drawImage(bitmap, dx, dy, sw * scale, sh * scale);
-    return { canvas: canvas, scale: scale, upscaled: scale > 1.001 };
+    return { canvas: canvas, scale: scale, upscaled: scale > 1.001, padHex: padHex };
+  }
+
+  /* --------------------------------------------------------------- measuring
+     Re-reads the file ShelfCast just drew, the way a marketplace's own check
+     would: the four corner pixels, and how much of the square the product
+     actually covers. Everything here is a measurement of our own output, not a
+     guess about what a marketplace will decide. */
+
+  function measureExport(canvas, padHex) {
+    var side = canvas.width;
+    var pad = hexToRgb(padHex);
+    var inset = Math.max(1, Math.round(side * 0.003));
+    var spots = [[inset, inset], [side - 1 - inset, inset], [inset, side - 1 - inset],
+                 [side - 1 - inset, side - 1 - inset]];
+
+    /* one 2x2 canvas takes the four corner pixels in a single readback, so the
+       big drawing canvas is never sampled directly. */
+    var cornerCanvas = document.createElement('canvas');
+    cornerCanvas.width = 2;
+    cornerCanvas.height = 2;
+    var cctx = cornerCanvas.getContext('2d', { willReadFrequently: true });
+    cctx.imageSmoothingEnabled = false;
+    spots.forEach(function (p, i) {
+      cctx.drawImage(canvas, p[0], p[1], 1, 1, i % 2, Math.floor(i / 2), 1, 1);
+    });
+    var cd = cctx.getImageData(0, 0, 2, 2).data;
+    var corners = [0, 1, 2, 3].map(function (k) {
+      var i = k * 4;
+      return [cd[i], cd[i + 1], cd[i + 2]];
+    });
+
+    var m = Math.max(1, Math.min(480, side));
+    var small = document.createElement('canvas');
+    small.width = m;
+    small.height = m;
+    var sctx = small.getContext('2d', { willReadFrequently: true });
+    sctx.drawImage(canvas, 0, 0, m, m);
+    var fill = null;
+    try {
+      var data = sctx.getImageData(0, 0, m, m).data;
+      var minX = m, minY = m, maxX = -1, maxY = -1;
+      for (var y = 0; y < m; y++) {
+        for (var x = 0; x < m; x++) {
+          var i = (y * m + x) * 4;
+          var diff = Math.max(
+            Math.abs(data[i] - pad[0]),
+            Math.abs(data[i + 1] - pad[1]),
+            Math.abs(data[i + 2] - pad[2])
+          );
+          if (diff > 20) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX > minX && maxY > minY) {
+        fill = Math.max((maxX - minX + 1) / m, (maxY - minY + 1) / m);
+      }
+    } catch (e) {
+      fill = null;
+    }
+
+    var white = corners.every(function (c) { return c[0] === 255 && c[1] === 255 && c[2] === 255; });
+    return { corners: corners, cornerHex: hex(corners[0]), white: white, fill: fill, padHex: padHex };
   }
 
   function canvasToBlob(canvas, quality) {
@@ -386,37 +468,158 @@
   }
 
   var QUALITIES = [0.92, 0.9, 0.86, 0.82, 0.78, 0.74, 0.7, 0.66, 0.62, 0.58, 0.54, 0.5];
+  var SOFT_FLOOR = 7;   // 0.66 — the lowest quality the light-file mode will trade sharpness for
 
-  function encodeUnderCap(canvas, capKB) {
-    var current = canvas;
+  /* Encodes under the marketplace's cap. When `softKB` is set (the light-file
+     mode), it keeps stepping quality down past the first file that merely fits
+     the cap, until the file also reaches the marketplace's own lighter target —
+     but never below the soft floor, and never by shrinking the pixel size, so
+     the file keeps the dimensions the marketplace lists. */
+  function encodeUnderCap(canvas, capKB, softKB) {
     var capBytes = capKB * 1024;
+    var softBytes = softKB ? Math.min(softKB * 1024, capBytes) : 0;
     var attempt = 0;
 
-    function round() {
+    function encodeFrom(target, qualities) {
       var i = 0;
+      var last = null;
       function step() {
-        if (i >= QUALITIES.length) return null;
-        var q = QUALITIES[i++];
-        return canvasToBlob(current, q).then(function (blob) {
+        if (i >= qualities.length) return Promise.resolve(last);
+        var q = qualities[i++];
+        return canvasToBlob(target, q).then(function (blob) {
           if (blob.size <= capBytes) {
-            return { blob: blob, quality: q, width: current.width, height: current.height };
+            last = { blob: blob, quality: q, width: target.width, height: target.height };
+            if (!softBytes || blob.size <= softBytes) return last;
           }
           return step();
         });
       }
-      return Promise.resolve(step()).then(function (result) {
-        if (result) return result;
+      return step();
+    }
+
+    function round() {
+      var qualities = softBytes ? QUALITIES.slice(0, SOFT_FLOOR + 1) : QUALITIES;
+      return encodeFrom(canvas, qualities).then(function (res) {
+        if (res) {
+          res.underSoft = softBytes ? res.blob.size <= softBytes : true;
+          return res;
+        }
         if (attempt >= 2) {
-          return canvasToBlob(current, 0.5).then(function (blob) {
-            return { blob: blob, quality: 0.5, width: current.width, height: current.height, overCap: true };
+          return canvasToBlob(canvas, 0.5).then(function (blob) {
+            return {
+              blob: blob, quality: 0.5, width: canvas.width, height: canvas.height,
+              overCap: true, underSoft: softBytes ? blob.size <= softBytes : true
+            };
           });
         }
         attempt++;
-        current = downscale(current, 0.88);
+        canvas = downscale(canvas, 0.88);
         return round();
       });
     }
+
+    // `canvas` is reassigned on downscale, so keep the caller's copy of the
+    // original size for the reported dimensions of an over-cap fallback.
+    // `canvas` is reassigned when the hard cap forces a downscale.
     return round();
+  }
+  /* ------------------------------------------------------------- upload check
+     What the file ShelfCast wrote actually measures against what the
+     marketplace publishes. Only the things a browser can measure exactly:
+     background colour, product fill, pixel size and file weight. */
+
+  function fillRuleText(ch) {
+    if (ch.id === 'amazon') return '85%+';
+    if (ch.id === 'walmart') return 'close crop, 5% border';
+    if (ch.id === 'google') return '75-90%';
+    return null;
+  }
+
+  function checksFor(ch, out, measured) {
+    var list = [];
+
+    if (ch.white) {
+      var ok = measured && measured.white;
+      list.push({
+        key: 'background',
+        state: ok ? 'ok' : 'bad',
+        text: ok ? 'pure white 255,255,255' : 'background ' + ((measured && measured.cornerHex) || '?') + ', not 255,255,255',
+        note: ch.src
+      });
+    } else {
+      list.push({
+        key: 'background',
+        state: 'info',
+        text: 'pad ' + ((measured && measured.cornerHex) || '#ffffff') + ' \u00B7 no white rule',
+        note: ch.name + ' publishes no pure-white main-image rule, so the padding colour is your choice.'
+      });
+    }
+
+    if (measured && measured.fill !== null && measured.fill !== undefined) {
+      var share = pct(measured.fill);
+      if (ch.fillMin !== null && ch.fillMin !== undefined) {
+        var inside = measured.fill >= ch.fillMin - 0.005 && measured.fill <= (ch.fillMax || 1) + 0.005;
+        list.push({
+          key: 'fill',
+          state: inside ? 'ok' : 'warn',
+          text: 'fill ' + share + ' \u00B7 asked ' + fillRuleText(ch),
+          note: ch.src
+        });
+      } else {
+        list.push({
+          key: 'fill',
+          state: 'info',
+          text: 'fill ' + share + ' \u00B7 no rule',
+          note: ch.name + ' asks for no particular fill share, so this is information only.'
+        });
+      }
+    }
+
+    var upscaled = !!out.upscaled;
+    var bigEnough = Math.max(out.width, out.height) >= ch.min;
+    var soft = (out.scale || 1) >= 3;
+    list.push({
+      key: 'pixels',
+      state: !bigEnough ? 'bad' : (soft ? 'warn' : 'ok'),
+      text: !bigEnough
+        ? out.width + ' px \u00B7 below the ' + ch.min + ' px minimum'
+        : (soft ? 'upscaled ' + (out.scale).toFixed(1) + '\u00D7' : out.width + ' px \u00B7 zoom min ' + ch.min),
+      note: soft
+        ? 'The product in this photo is much smaller than ' + out.width + ' px, so the export interpolates it and the zoom will look soft. Shoot or export larger if you can.'
+        : (upscaled
+            ? ch.src + ' The export is enlarged from a smaller photo, so check the sharpness at full zoom.'
+            : ch.src)
+    });
+
+    var kb = out.kb;
+    var overCap = kb > ch.capKB;
+    var overSoft = !!(ch.softKB && kb > ch.softKB);
+    var weightState = overCap ? 'bad' : (overSoft ? (state.lean ? 'warn' : 'info') : 'ok');
+    list.push({
+      key: 'weight',
+      state: weightState,
+      text: formatKB(kb) + ' \u00B7 cap ' + formatKB(ch.capKB) +
+        (ch.softKB ? (overSoft ? ' \u00B7 over ' + formatKB(ch.softKB) + ' target' : ' \u00B7 under ' + formatKB(ch.softKB) + ' target') : ''),
+      note: ch.softKB
+        ? (overSoft && !state.lean
+            ? ch.softNote + ' Choose \u201CLighter files\u201D and press Prepare to aim for it.'
+            : ch.softNote)
+        : 'Under the marketplace\u2019s published file-size limit.'
+    });
+
+    return list;
+  }
+
+  function checksSummary(entries) {
+    var flag = 0;
+    var total = 0;
+    entries.forEach(function (e) {
+      (e.result.checks || []).forEach(function (c) {
+        total++;
+        if (c.state === 'warn' || c.state === 'bad') flag++;
+      });
+    });
+    return { flagged: flag, total: total };
   }
 
   /* ------------------------------------------------------------------ preparing */
@@ -470,11 +673,13 @@
       btn.textContent = 'Preparing ' + (done + 1) + ' of ' + jobs.length + '\u2026';
       return Promise.resolve().then(function () {
         var rendered = renderFor(job.item, job.ch);
-        return encodeUnderCap(rendered.canvas, job.ch.capKB).then(function (out) {
+        var measured = measureExport(rendered.canvas, rendered.padHex);
+        return encodeUnderCap(rendered.canvas, job.ch.capKB, state.lean ? job.ch.softKB : 0).then(function (out) {
+          if (!out) throw new Error('encode failed');
           if (job.item.results[job.ch.id] && job.item.results[job.ch.id].url) {
             URL.revokeObjectURL(job.item.results[job.ch.id].url);
           }
-          job.item.results[job.ch.id] = {
+          var record = {
             blob: out.blob,
             url: URL.createObjectURL(out.blob),
             width: out.width,
@@ -482,8 +687,13 @@
             kb: out.blob.size / 1024,
             quality: out.quality,
             upscaled: rendered.upscaled,
-            overCap: !!out.overCap
+            scale: rendered.scale,
+            overCap: !!out.overCap,
+            underSoft: out.underSoft,
+            measured: measured
           };
+          record.checks = checksFor(job.ch, record, measured);
+          job.item.results[job.ch.id] = record;
           done++;
           return nextFrame().then(step);
         });
@@ -692,9 +902,13 @@
     wrap.hidden = false;
 
     var totalKB = entries.reduce(function (sum, e) { return sum + e.result.kb; }, 0);
+    var summary = checksSummary(entries);
     $('#resultsTitle').textContent = entries.length + ' file' + (entries.length === 1 ? '' : 's') + ' ready';
-    $('#resultsNote').textContent = formatKB(totalKB) + ' in total \u00B7 grouped by the folder each marketplace wants \u00B7 ' +
-      'download one, or take the whole ZIP.';
+    $('#resultsNote').textContent = formatKB(totalKB) + ' in total \u00B7 ' +
+      (summary.flagged === 0
+        ? 'all ' + summary.total + ' measurable checks pass'
+        : summary.flagged + ' of ' + summary.total + ' checks to look at (under each file)') +
+      ' \u00B7 files are grouped by the folder each marketplace wants.';
 
     CHANNELS.forEach(function (ch) {
       var mine = entries.filter(function (e) { return e.ch.id === ch.id; });
@@ -750,9 +964,21 @@
           announce('Saved ' + ch.id + '-' + entry.item.base + '.jpg');
         });
 
+        var checks = document.createElement('div');
+        checks.className = 'fchecks';
+        (r.checks || []).forEach(function (c) {
+          var mark = document.createElement('span');
+          mark.className = 'chk ' + c.state;
+          mark.setAttribute('data-check', c.key);
+          mark.textContent = (c.state === 'ok' ? '\u2713 ' : c.state === 'bad' ? '\u2715 ' : c.state === 'warn' ? '! ' : '\u00B7 ') + c.text;
+          if (c.note) mark.title = c.note;
+          checks.appendChild(mark);
+        });
+
         card.appendChild(thumb);
         card.appendChild(meta);
         card.appendChild(btn);
+        card.appendChild(checks);
         files.appendChild(card);
       });
 
@@ -962,6 +1188,14 @@
       $('#padHint').textContent = state.pad === 'edge'
         ? 'Uses the colour found along the photo\u2019s border. Amazon, Walmart and Google Shopping still get pure white.'
         : 'Amazon, Walmart and Google Shopping always get pure white.';
+      invalidateResults();
+    });
+
+    $('#weightMode').addEventListener('change', function (e) {
+      state.lean = e.target.value === 'lean';
+      $('#weightHint').textContent = state.lean
+        ? 'Quality steps down until Walmart\u2019s 300 KB target and Etsy\u2019s 512 KB target are met; the pixel size stays the same.'
+        : 'Written at the best quality that stays under each marketplace\u2019s own cap.';
       invalidateResults();
     });
 

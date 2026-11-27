@@ -262,7 +262,7 @@ section { padding: 34px 0; }
 .chip.is-on .dot { box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 12%, transparent); }
 .chip em { font-style: normal; font-family: var(--mono); font-size: .74rem; color: var(--muted); }
 
-.control-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.control-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .control-label { display: block; font-size: .82rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: 7px; font-weight: 600; }
 select {
   width: 100%; font: inherit; font-size: .92rem; color: var(--text);
@@ -352,7 +352,7 @@ html[data-theme="light"] .btn-primary { background: #b45309; color: #fff; }
 }
 .rgroup-head h4 { margin: 0; font-size: .95rem; font-weight: 620; }
 .rgroup-head .rpath { font-family: var(--mono); font-size: .76rem; color: var(--muted); margin-left: auto; }
-.rfiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(292px, 1fr)); gap: 10px; padding: 12px; }
+.rfiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; padding: 12px; }
 .rfile {
   display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; align-items: center;
   padding: 8px; border: 1px solid var(--line-soft); border-radius: 10px; background: var(--bg-soft);
@@ -366,6 +366,18 @@ html[data-theme="light"] .btn-primary { background: #b45309; color: #fff; }
   border: 1px solid var(--line); background: var(--panel-2); color: var(--text-dim); cursor: pointer;
 }
 .rfile button:hover { border-color: var(--brand); color: var(--text); }
+
+/* the per-file upload check: what the written file measure against the rules */
+.fchecks { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+.chk {
+  font-family: var(--mono); font-size: .71rem; line-height: 1.5; padding: 2px 8px;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted);
+}
+.chk.ok { color: var(--good); border-color: color-mix(in srgb, var(--good) 35%, var(--line)); }
+.chk.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
+.chk.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+.chk.info { color: var(--muted); }
+.chk[title] { cursor: help; }
 
 /* ------------------------------------------------------------------- rules */
 
@@ -391,6 +403,7 @@ html[data-theme="light"] .btn-primary { background: #b45309; color: #fff; }
 /* --------------------------------------------------------------------- how */
 
 .steps { list-style: none; margin: 0 0 22px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.reasons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .steps li { position: relative; padding: 22px 20px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
 .steps h3 { margin: 10px 0 6px; }
 .steps p { margin: 0; color: var(--muted); font-size: .9rem; }
@@ -474,6 +487,7 @@ html[data-theme="light"] .btn-primary { background: #b45309; color: #fff; }
   .hero-art { display: none; }
   .controls { padding: 16px; gap: 16px; }
   .control-grid { grid-template-columns: 1fr; }
+  .reasons li { font-size: .93rem; }
   .drop { padding: 26px 14px; }
   .drop-sub { font-size: .85rem; }
   .chip { padding: 8px 11px; font-size: .86rem; }
