@@ -1245,8 +1245,8 @@
     $('#padColor').addEventListener('change', function (e) {
       state.pad = e.target.value;
       $('#padHint').textContent = state.pad === 'edge'
-        ? 'Uses the colour found along the photo\u2019s border. Amazon, Walmart and Google Shopping still get pure white.'
-        : 'Amazon, Walmart and Google Shopping always get pure white.';
+        ? 'Uses the colour found along the photo\u2019s border. Amazon, Walmart and TikTok Shop still get pure white.'
+        : 'Amazon, Walmart and TikTok Shop always get pure white.';
       invalidateResults();
     });
 

@@ -16,7 +16,7 @@ Live path (once a repo exists): `https://lkj-droid.github.io/shelfcast/`
 | `styles.css` | Two themes (dark default, light), responsive down to 390 px, no web fonts |
 | `about.html`, `privacy.html`, `terms.html` | The static pages the tool's claims depend on |
 | `robots.txt`, `sitemap.xml`, `favicon.svg`, `og-cover.png` | Crawling and social cards |
-| `verify_bluetool.py` | End-to-end harness: 128 checks in headless Chromium |
+| `verify_bluetool.py` | End-to-end harness: 129 checks in headless Chromium |
 | `preview-desktop.png`, `preview-mobile.png`, `preview-results.png` | Local previews — keep them out of the deploy repo |
 
 Only the first nine files are meant to be published.
