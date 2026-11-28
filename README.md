@@ -16,7 +16,7 @@ Live path (once a repo exists): `https://lkj-droid.github.io/shelfcast/`
 | `styles.css` | Two themes (dark default, light), responsive down to 390 px, no web fonts |
 | `about.html`, `privacy.html`, `terms.html` | The static pages the tool's claims depend on |
 | `robots.txt`, `sitemap.xml`, `favicon.svg`, `og-cover.png` | Crawling and social cards |
-| `verify_bluetool.py` | End-to-end harness: 102 checks in headless Chromium |
+| `verify_bluetool.py` | End-to-end harness: 128 checks in headless Chromium |
 | `preview-desktop.png`, `preview-mobile.png`, `preview-results.png` | Local previews — keep them out of the deploy repo |
 
 Only the first nine files are meant to be published.
@@ -36,6 +36,9 @@ backdrop, one 500 px transparent PNG), and asserts:
   with no EXIF, the product trimmed, centred and filling the frame;
 * pure-white padding where the marketplace demands it, sampled-edge padding when
   you ask for it, transparency flattened onto the pad rather than black;
+* each file's four upload checks measure the file ShelfCast just wrote, and the fix
+  for a flagged one is printed under the file (not left in a hover tooltip), including
+  at a 390 px phone width;
 * the ZIP has one folder per marketplace and valid CRCs;
 * changing a control invalidates stale output instead of silently showing it;
 * no request leaves the page's origin, no console or page errors, no failed requests;

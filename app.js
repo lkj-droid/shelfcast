@@ -44,9 +44,9 @@
     },
     {
       id: 'tiktok', name: 'TikTok Shop', color: 'd7', target: 1080, min: 600, max: 10000,
-      capKB: 5120, fill: 0.9, white: false,
-      rule: '1:1 \u00B7 5 MB or less',
-      src: 'TikTok Shop asks for a 1:1 main image, 600 px minimum, 5 MB or less.'
+      capKB: 10240, fill: 0.9, white: true, fillMin: 0.6, fillMax: 1,
+      rule: '1:1 \u00B7 pure white \u00B7 60%+ fill',
+      src: 'TikTok Shop\u2019s product listing policy asks for a pure white main image of at least 600 \u00D7 600 px, with the product filling at least 60% of the frame.'
     },
     {
       id: 'google', name: 'Google Shopping', color: 'd2', target: 1500, min: 500, max: 10000,
@@ -531,6 +531,7 @@
   function fillRuleText(ch) {
     if (ch.id === 'amazon') return '85%+';
     if (ch.id === 'walmart') return 'close crop, 5% border';
+    if (ch.id === 'tiktok') return '60%+';
     if (ch.id === 'google') return '75-90%';
     return null;
   }
@@ -559,14 +560,21 @@
           ? ch.src
           : (ownBackdrop
               ? 'The pad ShelfCast adds is pure white, but this photo was shot on a backdrop that is not pure white, and that backdrop is what reaches the frame edge. ' + ch.name + '\u2019s automated check reads it as off-white. Padding cannot replace a backdrop: reshoot on a pure-white sweep, or remove the background before uploading.'
-              : ch.src)
+              : ch.src),
+        fix: ok
+          ? null
+          : (ownBackdrop
+              ? 'Reshoot on a pure-white sweep, or remove the background before uploading \u2014 the pad cannot replace a backdrop.'
+              : 'No pure-white pad pixel is left at the corner. Prepare again with Trim & fit or Keep original framing, so a white border survives around the product.')
       });
     } else {
+      var padNote = ch.name + ' publishes no pure-white main-image rule, so the padding colour is your choice.';
+      if (ch.id === 'etsy') padNote += ' Etsy does not support transparent PNGs and shows transparency as black; every file here is an opaque JPEG drawn on the pad, so nothing can show through.';
       list.push({
         key: 'background',
         state: 'info',
         text: 'pad ' + ((measured && measured.cornerHex) || '#ffffff') + ' \u00B7 no white rule',
-        note: ch.name + ' publishes no pure-white main-image rule, so the padding colour is your choice.'
+        note: padNote
       });
     }
 
@@ -578,7 +586,8 @@
           key: 'fill',
           state: inside ? 'ok' : 'warn',
           text: 'fill ' + share + ' \u00B7 asked ' + fillRuleText(ch),
-          note: ch.src
+          note: ch.src,
+          fix: inside ? null : 'The product sits outside ' + ch.name + '\u2019s fill range. Trim & fit aims for it, but a photo whose background is not one even colour can land short \u2014 crop the empty margin in an editor and prepare again.'
         });
       } else {
         list.push({
@@ -603,7 +612,12 @@
         ? 'The product in this photo is much smaller than ' + out.width + ' px, so the export interpolates it and the zoom will look soft. Shoot or export larger if you can.'
         : (upscaled
             ? ch.src + ' The export is enlarged from a smaller photo, so check the sharpness at full zoom.'
-            : ch.src)
+            : ch.src),
+      fix: !bigEnough
+        ? 'Under ' + ch.min + ' px the marketplace offers no zoom from this file. Prepare from a larger original \u2014 enlarging a small photo only adds soft pixels.'
+        : (soft
+            ? 'The product is far smaller than the ' + out.width + ' px export, so zoom will look soft. A larger original, or a tighter crop, fixes it.'
+            : null)
     });
 
     var kb = out.kb;
@@ -619,7 +633,12 @@
         ? (overSoft && !state.lean
             ? ch.softNote + ' Choose \u201CLighter files\u201D and press Prepare to aim for it.'
             : ch.softNote)
-        : 'Under the marketplace\u2019s published file-size limit.'
+        : 'Under the marketplace\u2019s published file-size limit.',
+      fix: overCap
+        ? 'Still over ' + formatKB(ch.capKB) + ' after stepping quality down. Choose \u201CLighter files\u201D, or start from a smaller original.'
+        : (overSoft && !state.lean
+            ? 'Choose \u201CLighter files\u201D and press Prepare again to reach ' + formatKB(ch.softKB) + '. The pixel size stays the same; only the JPEG quality steps down.'
+            : null)
     });
 
     return list;
@@ -922,7 +941,7 @@
     $('#resultsNote').textContent = formatKB(totalKB) + ' in total \u00B7 ' +
       (summary.flagged === 0
         ? 'all ' + summary.total + ' measurable checks pass'
-        : summary.flagged + ' of ' + summary.total + ' checks to look at (under each file)') +
+        : summary.flagged + ' of ' + summary.total + ' checks need a fix \u2014 the fix is under each file') +
       ' \u00B7 files are grouped by the folder each marketplace wants.';
 
     CHANNELS.forEach(function (ch) {
@@ -981,6 +1000,7 @@
 
         var checks = document.createElement('div');
         checks.className = 'fchecks';
+        var fixes = [];
         (r.checks || []).forEach(function (c) {
           var mark = document.createElement('span');
           mark.className = 'chk ' + c.state;
@@ -988,12 +1008,36 @@
           mark.textContent = (c.state === 'ok' ? '\u2713 ' : c.state === 'bad' ? '\u2715 ' : c.state === 'warn' ? '! ' : '\u00B7 ') + c.text;
           if (c.note) mark.title = c.note;
           checks.appendChild(mark);
+          if (c.fix) fixes.push(c);
         });
 
         card.appendChild(thumb);
         card.appendChild(meta);
         card.appendChild(btn);
         card.appendChild(checks);
+
+        /* The fix for a flagged check is written under the file, not left in a
+           title tooltip: a phone has no hover, and that is where most sellers
+           read this. Passing checks keep their quoted rule in the tooltip. */
+        if (fixes.length) {
+          var fixBox = document.createElement('div');
+          fixBox.className = 'ffix';
+          fixes.forEach(function (c) {
+            var row = document.createElement('p');
+            row.className = 'ffix-row ' + c.state;
+            var tag = document.createElement('span');
+            tag.className = 'ffix-tag';
+            tag.setAttribute('aria-hidden', 'true');
+            tag.textContent = 'Fix';
+            var body = document.createElement('span');
+            body.className = 'ffix-text';
+            body.textContent = c.fix;
+            row.appendChild(tag);
+            row.appendChild(body);
+            fixBox.appendChild(row);
+          });
+          card.appendChild(fixBox);
+        }
         files.appendChild(card);
       });
 

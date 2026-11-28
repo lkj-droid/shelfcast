@@ -379,6 +379,22 @@ html[data-theme="light"] .btn-primary { background: #b45309; color: #fff; }
 .chk.info { color: var(--muted); }
 .chk[title] { cursor: help; }
 
+/* the fix for a flagged check, printed under the file: a phone has no hover */
+.ffix { grid-column: 1 / -1; display: grid; gap: 5px; margin-top: 7px; }
+.ffix-row {
+  margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 9px; align-items: start;
+  padding: 7px 10px 8px; border-radius: 9px; background: var(--panel-2);
+  border: 1px solid var(--line-soft); border-left: 2px solid var(--warn);
+  font-size: .77rem; line-height: 1.5; color: var(--text-dim);
+}
+.ffix-row.bad { border-left-color: var(--bad); }
+.ffix-tag {
+  font-family: var(--mono); font-size: .63rem; font-weight: 600; letter-spacing: .09em;
+  text-transform: uppercase; line-height: 1.9; color: var(--warn);
+}
+.ffix-row.bad .ffix-tag { color: var(--bad); }
+.ffix-text { min-width: 0; }
+
 /* ------------------------------------------------------------------- rules */
 
 .table-wrap { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--panel); }
